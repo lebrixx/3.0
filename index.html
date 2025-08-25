@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ton assistant muscu – lebrix</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{ --bg:#0e1116; --panel:#151a22; --ink:#e9edf3; --muted:#a7b0c2; --line:#232a38;
+--brand:#77e1c6; --accent:#6aa8ff; --hl:#f59e0b; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto}
+header{position:sticky;top:0;z-index:20;background:#0f131a;border-bottom:1px solid #171d2a}
+.wrap{max-width:1100px;margin:auto;padding:16px}
+.brandbar{display:flex;align-items:center;gap:12px}
+.logo{font-weight:700;font-size:14px;color:#b9c3d8;padding:2px 10px;border:1px solid #2a3347;border-radius:999px;background:#111623}
+h1{margin:0;font-size:20px;font-weight:700}
+nav{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+nav button{background:#121723;border:1px solid #24304a;color:var(--ink);padding:8px 12px;border-radius:10px;cursor:pointer}
+nav button.active{border-color:#3b82f6;outline:2px solid #1d4ed8}
+main .view{display:none;padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:16px auto}
+main .view.active{display:block}
+.card{background:#101520;border:1px solid #20283a;border-radius:12px;padding:14px;margin:12px 0}
+label{display:block;margin:10px 0 6px}
+input[type=text], input[type=number], input[type=date], select{
+width:100%;padding:10px;border-radius:10px;border:1px solid #2a344a;background:#0f1421;color:var(--ink)
+}
+.btn{background:#1f2937;border:1px solid #334155;color:#e9edf3;padding:8px 12px;border-radius:10px;cursor:pointer}
+.btn.soft{background:#0f1421}
+.btn.danger{background:#3b2d2d;border-color:#7f1d1d}
+.btn.small{padding:6px 10px;font-size:14px}
+.btn.save{padding:8px 14px;font-size:14px;border-radius:999px;background:#0ea571;border-color:#13b889;color:#0a1310;box-shadow:0 0 0 1px #0ea57122 inset}
+.btn.save:hover{filter:brightness(1.05)}
+.muted{color:#a7b0c2;font-size:14px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+.kpi{background:#101520;border:1px solid #20283a;border-radius:12px;padding:12px}
+.kpi .t{color:var(--muted);font-size:14px}
+.kpi .v{font-weight:700;color:var(--brand)}
+h3{margin:0 0 8px;font-size:16px}
+
+/* Compléments */
+#suppGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #2b3752;background:#0f1730;font-size:12px;margin-right:6px}
+.badge.sel{background:var(--hl);border-color:#b45309;color:#0e1116;font-weight:700}
+
+/* Modal */
+dialog#suppModal{border:none;border-radius:14px;padding:0;max-width:640px;width:calc(100% - 24px)}
+dialog#suppModal::backdrop{background:rgba(0,0,0,.6)}
+.modal-card{background:#151a22;color:#e9edf3;border:1px solid #232a38;border-radius:14px;overflow:hidden}
+.modal-hd{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid #232a38}
+.modal-tt{font-weight:700}
+.modal-bd{padding:16px}
+.modal-ft{display:flex;justify-content:flex-end;gap:8px;padding:12px 16px;border-top:1px solid #232a38}
+.pill{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #2b3752;background:#0f1730;font-size:12px;margin-right:6px}
+.pill.sel{background:var(--hl);border-color:#b45309;color:#0e1116;font-weight:700}
+ul.clean{margin:8px 0 0 18px}
+
+/* Sous-onglets + pills jour */
+.subtabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.subtabs .tab{background:#121723;border:1px solid #24304a;color:#e9edf3;padding:8px 12px;border-radius:10px;cursor:pointer}
+.subtabs .tab.active{border-color:#3b82f6;outline:2px solid #1d4ed8}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill-day{padding:6px 10px;border:1px solid #2a344a;border-radius:999px;background:#111827;color:#e9edf3;cursor:pointer}
+.pill-day.active{border-color:#3b82f6;box-shadow:0 0 0 2px #1d4ed8 inset}
+
+/* Chrono */
+#chronoBox .big-time{font-size:56px;font-weight:900;letter-spacing:1px}
+#chronoBox .controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#chronoBox .chip{display:inline-block;padding:6px 10px;border:1px solid #2a344a;border-radius:999px;background:#111827;color:var(--ink)}
+
+/* Stats */
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{padding:6px 10px;border-radius:999px;border:1px solid #2a344a;background:#111827;color:#e9edf3;cursor:pointer}
+.seg button.active{border-color:#3b82f6;box-shadow:0 0 0 2px #1d4ed8 inset}
+#weightCanvas{width:100%;height:280px;display:block}
+
+/* Éditeur de séries – clean & intuitif */
+.ex-card{border:1px solid #20283a;border-radius:12px;padding:12px;margin:10px 0;background:#0f1421}
+.ex-title{font-weight:700;margin-bottom:6px}
+.stepper{display:inline-flex;align-items:center;border:1px solid #2a344a;border-radius:999px;overflow:hidden}
+.stepper button{background:#111827;border:0;color:#e9edf3;padding:6px 10px;cursor:pointer}
+.stepper .val{min-width:36px;text-align:center;border-left:1px solid #2a344a;border-right:1px solid #2a344a;padding:6px 10px}
+.series-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.series-grid .cell{position:relative;background:#101520;border:1px solid #20283a;border-radius:10px;padding:10px}
+.series-grid .cell h4{margin:0 0 6px;font-size:14px;color:#cbd5e1}
+.series-grid .row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.del-chip{position:absolute;top:6px;right:6px;border:none;background:#1f2937;border-radius:999px;color:#e9edf3;font-size:12px;padding:2px 6px;cursor:pointer}
+@media (max-width:700px){ .series-grid{grid-template-columns:repeat(2,minmax(0,1fr));} }
+</style>
+</head>
+<body>
+<header>
+<div class="wrap">
+<div class="brandbar">
+<span class="logo">lebrix</span>
+<h1>Ton assistant muscu — Programmes, Séances & Compléments</h1>
+</div>
+<nav id="tabs">
+<button data-view="onboarding" class="active">Onboarding</button>
+<button data-view="plan">Programme</button>
+<button data-view="session">Séance</button>
+<button data-view="history">Historique</button>
+<button data-view="supps">Compléments</button>
+<button data-view="stats">Statistiques</button>
+</nav>
+</div>
+</header>
+
+<main class="wrap">
+<!-- Onboarding -->
+<section id="onboarding" class="view active">
+<div class="card">
+<div class="grid g3">
+<div>
+<label for="goal">Objectif</label>
+<select id="goal">
+<option value="muscle">Prise de muscles</option>
+<option value="perte">Perte de poids</option>
+<option value="custom">Personnalisé</option>
+</select>
+</div>
+<div>
+<label for="days">Séances/semaine</label>
+<select id="days">
+<option value="3">3 jours</option>
+<option value="4">4 jours</option>
+<option value="5">5 jours</option>
+</select>
+</div>
+</div>
+<div style="margin-top:12px" class="row">
+<button class="btn" id="btnShow">Continuer</button>
+<span class="muted">Tu pourras ajuster dans <b>Programme</b> et <b>Séance</b>.</span>
+</div>
+</div>
+</section>
+
+<!-- Programme -->
+<section id="plan" class="view">
+<div class="card">
+<div class="subtabs">
+<button class="tab active" data-sub="predef" id="tabPredef">Pré-défini</button>
+<button class="tab" data-sub="custom" id="tabCustom">Personnalisé</button>
+</div>
+
+<div id="predef" class="subview">
+<div class="kpis" id="kpis"></div>
+<div id="planContainer"></div>
+</div>
+
+<div id="custom" class="subview" style="display:none">
+<div class="grid g2">
+<div>
+<label for="cDays">Nombre de jours (1–6)</label>
+<select id="cDays">
+<option>1</option><option>2</option><option selected>3</option>
+<option>4</option><option>5</option><option>6</option>
+</select>
+</div>
+<div style="align-self:end">
+<button id="btnBuild" class="btn">Construire / Mettre à jour</button>
+</div>
+</div>
+<div id="customBuilder" style="margin-top:8px"></div>
+<div class="row" style="margin-top:10px">
+<button id="saveCustom" class="btn">💾 Enregistrer le programme personnalisé</button>
+<button id="useCustom" class="btn soft">Activer pour l’onglet Séance</button>
+<button id="clearCustom" class="btn danger">🗑️ Effacer</button>
+</div>
+</div>
+</div>
+<div class="card muted">Conseils : échauffement 5–8 min, 1–2 séries légères avant l’exercice principal.</div>
+</section>
+
+<!-- Séance -->
+<section id="session" class="view">
+<div class="card">
+<div class="grid g3">
+<div>
+<label>Date de ta séance</label>
+<div id="sessionDateLabel" class="badge" aria-live="polite">—</div>
+</div>
+<div>
+<label>Choisis le jour de ton programme</label>
+<div id="dayPills" class="pills"></div>
+<select id="selDay" class="sr-only" aria-label="Jour du programme"></select>
+</div>
+<div style="align-self:end" class="row">
+<button class="btn save" id="btnSaveSession">💾 Enregistrer la séance</button>
+</div>
+</div>
+<p class="muted" id="activePlanNote" style="margin:8px 0 0">
+Choisis le <b>jour</b>, puis complète tes séries (par défaut 4). Tu peux en supprimer si besoin.
+</p>
+</div>
+
+<div id="sessionBox" class="card muted">
+Active d’abord un plan dans l’onglet <b>Programme</b>.
+</div>
+
+<!-- Chrono -->
+<div class="card" id="chronoBox">
+<div class="row" style="justify-content:space-between;align-items:center">
+<div class="chip" id="chronoDate">—</div>
+<div class="big-time" id="chronoTime">00:00</div>
+</div>
+<div class="controls">
+<button class="btn save" id="chronoToggle">Start</button>
+<button class="btn soft" id="chronoReset">Reset</button>
+</div>
+<p class="muted" style="margin-top:6px">Astuce : lance au début, pause si besoin, reset en fin de séance.</p>
+</div>
+</section>
+
+<!-- Historique -->
+<section id="history" class="view">
+<div class="card">
+<div class="grid g3">
+<div>
+<label for="histDate">Aller à la date</label>
+<input id="histDate" type="date">
+</div>
+<div style="align-self:end">
+<button class="btn" id="btnHistLoad">Charger</button>
+</div>
+<div>
+<div id="histInfo" class="muted">Choisis une date pour voir la séance enregistrée.</div>
+</div>
+</div>
+</div>
+<div id="histResult" class="card muted">Aucune séance affichée.</div>
+<div class="card">
+<h3>Dernières séances</h3>
+<div id="histRecent" class="muted">—</div>
+</div>
+</section>
+
+<!-- Compléments -->
+<section id="supps" class="view">
+<div class="card">
+<label for="filterGoal">Filtrer par objectif</label>
+<select id="filterGoal" style="max-width:320px">
+<option value="all">Tous les objectifs</option>
+<option value="muscle_gain">Prise de muscle</option>
+<option value="fat_loss">Perte de gras</option>
+<option value="wellbeing">Bien-être</option>
+<option value="performance">Performance</option>
+</select>
+</div>
+<div id="suppGrid"></div>
+<div class="card muted">⚠️ Infos générales — ne remplace pas un avis médical. Respecter les doses.</div>
+
+<dialog id="suppModal">
+<div class="modal-card">
+<div class="modal-hd">
+<div class="modal-tt" id="mTitle">Détails</div>
+<button id="mClose" class="btn small">✕</button>
+</div>
+<div class="modal-bd">
+<div id="mBadges" style="margin-bottom:8px"></div>
+<p><b>Usage :</b> <span id="mUsage"></span></p>
+<p style="margin-bottom:6px"><b>Effets positifs :</b></p>
+<ul id="mBullets" class="clean"></ul>
+</div>
+<div class="modal-ft"><button id="mOk" class="btn">Fermer</button></div>
+</div>
+</dialog>
+</section>
+
+<!-- Statistiques -->
+<section id="stats" class="view">
+<div class="card">
+<h3 style="margin-top:0">Inscrire ton poids</h3>
+<div class="grid g3" style="align-items:end">
+<div>
+<label>Aujourd’hui</label>
+<div class="badge" id="weightToday">—</div>
+</div>
+<div>
+<label for="weightValue">Poids (kg)</label>
+<input id="weightValue" type="number" step="0.1" min="20" max="400" placeholder="ex. 72.4">
+</div>
+<div><button class="btn save" id="btnSaveWeight">Enregistrer</button></div>
+</div>
+<p class="muted" style="margin-top:6px">La saisie remplace la valeur du jour si elle existe déjà.</p>
+</div>
+<div class="card">
+<div class="row" style="justify-content:space-between;align-items:center">
+<h3 style="margin:0">Évolution du poids</h3>
+<div class="seg" id="rangeSeg">
+<button class="active" data-range="30">1 mois</button>
+<button data-range="180">6 mois</button>
+</div>
+</div>
+<canvas id="weightCanvas"></canvas>
+<div class="muted" id="chartEmpty" style="display:none;margin-top:8px">Ajoute une valeur pour voir la courbe.</div>
+</div>
+</section>
+</main>
+
+<footer>
+<div class="wrap muted">© <span class="hl">lebrix</span> — MVP statique.</div>
+</footer>
+
+<script>
+"use strict";
+
+/* ===== Utils + Nav ===== */
+const $ = (s,r=document)=>r.querySelector(s);
+function setView(id){
+document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
+$("#"+id).classList.add("active");
+document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("active", b.dataset.view===id));
+if(id==="plan"){ renderProgramFromProfile(); refreshActivePlanNote(); refreshSessionSelect(); }
+if(id==="session"){ setTodayFixed(); refreshActivePlanNote(); refreshSessionSelect(); renderDayPills(); renderSessionInputs(); updateChronoDate(); }
+if(id==="history"){ renderHistRecent(); }
+if(id==="supps") renderSupps();
+if(id==="stats"){ renderStats(); }
+}
+document.querySelectorAll("#tabs button").forEach(b=>b.addEventListener("click",()=>setView(b.dataset.view)));
+
+function todayYMD(){ const d=new Date(); const y=d.getFullYear(); const m=String(d.getMonth()+1).padStart(2,"0"); const day=String(d.getDate()).padStart(2,"0"); return `${y}-${m}-${day}`; }
+function prettyTodayFR(){ const d=new Date(); const p=d.toLocaleDateString('fr-FR',{weekday:'long',year:'numeric',month:'long',day:'numeric'}); return p.charAt(0).toUpperCase()+p.slice(1); }
+
+/* ===== Programmes ===== */
+const PROGRAMS = {
+muscle:{3:[{jour:"Jour 1 | Push",exos:["Développé couché","Élévations latérales","Dips"]},{jour:"Jour 2 | Pull",exos:["Tractions","Rowing avec haltères","Curl biceps"]},{jour:"Jour 3 | Legs",exos:["Squat","Presse à cuisses","Fentes"]}],
+4:[{jour:"Jour 1 | Pectoraux / Triceps",exos:["Développé couché","Développé incliné","Écartés inclinés","Dips","Extension triceps poulie","Pompes lestées ou classiques"]},{jour:"Jour 2 | Dos / Biceps",exos:["Tractions ou tirage vertical","Rowing barre ou haltères","Tirage horizontal poulie basse","Soulevé de terre","Curl barre ou haltères","Curl incliné"]},{jour:"Jour 3 | Jambes",exos:["Squat","Presse à cuisses","Fentes marchées ou bulgares","Hip thrust","Leg curl","Mollets"]},{jour:"Jour 4 | Épaules / Abdos",exos:["Développé militaire","Élévations latérales","Élévations frontales","Oiseau","Shrugs","Gainage planche","Crunch lesté"]}],
+5:[{jour:"Jour 1 | Pectoraux / Triceps",exos:["Développé couché","Développé incliné","Écartés inclinés","Dips","Extension triceps poulie","Pompes lestées"]},{jour:"Jour 2 | Dos / Biceps",exos:["Tractions ou tirage vertical","Rowing barre ou haltères","Tirage horizontal poulie basse","Soulevé de terre","Curl barre ou haltères","Curl incliné"]},{jour:"Jour 3 | Jambes",exos:["Squat","Presse à cuisses","Fentes marchées ou bulgares","Hip thrust","Leg curl","Mollets"]},{jour:"Jour 4 | Épaules / Core",exos:["Développé militaire","Élévations latérales","Élévations frontales","Oiseau","Shrugs","Gainage planche","Crunch lesté"]},{jour:"Jour 5 | Full body renfo",exos:["Squat ou presse","Développé couché","Tirage horizontal","Développé militaire","Soulevé de terre jambes tendues","Tractions ou tirage vertical","Abdos dynamiques"]}]},
+perte:{3:[{jour:"Séance 1",exos:["Presse à cuisses","Développé couché","Tirage horizontal","Soulevé de terre jambes tendues","Crunch + gainage planche","Cardio fractionné : tapis, vélo ou rameur"]},{jour:"Séance 2",exos:["Développé militaire","Tirage vertical","Élévations latérales","Curl biceps","Extension triceps","Gainage dynamique + cardio modéré (20–30 min elliptique, tapis en pente ou vélo)"]},{jour:"Séance 3",exos:["Squat","Fentes marchées","Hip thrust","Leg curl","Mollets debout","Circuit cardio métabolique : rameur + kettlebell swing + burpees"]}],
+4:[{jour:"Jour 1 | Haut du corps + cardio",exos:["Développé couché","Tirage horizontal","Développé militaire","Tirage vertical","Curl biceps","Extension triceps","Cardio fractionné tapis ou rameur"]},{jour:"Jour 2 | Bas du corps + cardio",exos:["Squat","Presse à cuisses","Fentes marchées","Hip thrust","Leg curl","Mollets","Cardio continu vélo ou elliptique"]},{jour:"Jour 3 | Full body circuit",exos:["Soulevé de terre jambes tendues","Développé couché incliné","Rowing haltères ou barre","Squat jump ou squat léger","Mountain climbers","Gainage planche et latéral","Cardio circuit rameur + burpees + kettlebell swing"]},{jour:"Jour 4 | Cardio métabolique + core",exos:["Sprints tapis ou pente","Corde à sauter","Boxe shadow ou sac","Jumping jacks","Burpees","Crunchs + gainage dynamique","Vélo ou rameur en finisher"]}],
+5:[{jour:"Jour 1 | Haut du corps + cardio",exos:["Développé couché","Tirage horizontal","Développé militaire","Tirage vertical","Curl biceps","Extension triceps","Cardio fractionné rameur ou tapis"]},{jour:"Jour 2 | Bas du corps",exos:["Squat","Presse à cuisses","Fentes","Hip thrust","Leg curl","Mollets","Cardio vélo ou elliptique"]},{jour:"Jour 3 | Full body circuit",exos:["Soulevé de terre jambes tendues","Développé incliné","Rowing","Fentes jump ou squat jump","Mountain climbers","Gainage planche + latéral","Cardio circuit rameur + kettlebell swing + burpees"]},{jour:"Jour 4 | Cardio métabolique",exos:["Sprint tapis","Corde à sauter","Boxe shadow","Jumping jacks","Burpees","Abdos dynamiques"]},{jour:"Jour 5 | Full body renfo + cardio finisher",exos:["Squat ou presse","Développé couché","Tirage horizontal","Développé militaire","Hip thrust","Gainage planche","Cardio finisher fractionné vélo ou rameur"]}]}
+};
+
+/* ===== Stockage ===== */
+const K={profile:"lebrix_profile_simple",custom:"lebrix_program_custom",active:"lebrix_active_plan",logs:"lebrix_logs",weights:"lebrix_weights"};
+const state={profile:null,custom:null,active:null,logs:[],weights:[]};
+function loadAll(){ try{state.profile=JSON.parse(localStorage.getItem(K.profile)||"null")}catch{} try{state.custom=JSON.parse(localStorage.getItem(K.custom)||"null")}catch{} try{state.active=JSON.parse(localStorage.getItem(K.active)||"null")}catch{} try{state.logs=JSON.parse(localStorage.getItem(K.logs)||"[]")}catch{} try{state.weights=JSON.parse(localStorage.getItem(K.weights)||"[]")}catch{} }
+function saveProfile(p){state.profile=p;localStorage.setItem(K.profile,JSON.stringify(p))}
+function saveCustom(pr){state.custom=pr;localStorage.setItem(K.custom,JSON.stringify(pr))}
+function saveActive(a){state.active=a;localStorage.setItem(K.active,JSON.stringify(a))}
+function saveLogs(){localStorage.setItem(K.logs,JSON.stringify(state.logs))}
+function saveWeights(){localStorage.setItem(K.weights,JSON.stringify(state.weights))}
+
+/* ===== Onboarding ===== */
+$("#btnShow").addEventListener("click", ()=>{
+const goal=$("#goal").value;
+const profile={goal,days:Number($("#days").value)};
+saveProfile(profile);
+if(goal==="custom"){ setView("plan"); document.getElementById("tabCustom").click(); return; }
+saveActive({type:"predef",goal:profile.goal,days:profile.days});
+renderProgramFromProfile(); setView("session");
+refreshActivePlanNote(); refreshSessionSelect(); renderDayPills(); renderSessionInputs(); updateChronoDate();
+});
+
+/* ===== Programme ===== */
+function renderProgramFromProfile(){
+loadAll();
+const p=state.profile, cont=$("#planContainer"), kpis=$("#kpis");
+if(!p){ cont.innerHTML=`<div class="card muted">Définis ton objectif dans <b>Onboarding</b>.</div>`; kpis.innerHTML=""; return; }
+const plan=PROGRAMS[p.goal]?.[p.days];
+kpis.innerHTML=`
+<div class="kpi"><div class="t">Objectif</div><div class="v">${p.goal==="muscle"?"Prise de muscles":p.goal==="perte"?"Perte de poids":"Personnalisé"}</div></div>
+<div class="kpi"><div class="t">Séances/sem.</div><div class="v">${p.days}</div></div>`;
+cont.innerHTML = (plan||[]).map(day=>`
+<div class="card"><h3>${day.jour}</h3>
+<ul class="clean">${day.exos.map(e=>`<li>${e}</li>`).join("")}</ul>
+</div>`).join("");
+}
+
+/* ===== Programme – Personnalisé ===== */
+function buildCustomSkeleton(n){ return {days:Array.from({length:n},(_,i)=>({jour:`Jour ${i+1} | Titre`,exos:[""]}))}; }
+function ensureCustom(){ if(!state.custom){ state.custom=buildCustomSkeleton(Number($("#cDays").value||3)); } }
+function renderCustomBuilder(){
+loadAll();
+const holder=$("#customBuilder"); const data=state.custom||buildCustomSkeleton(Number($("#cDays").value||3));
+holder.innerHTML = data.days.map((d,di)=>`
+<div class="card">
+<div class="row"><label style="min-width:120px">Jour ${di+1}</label>
+<input type="text" value="${d.jour}" data-di="${di}" data-role="day-title" placeholder="Jour ${di+1} | Push / Full / ...">
+</div>
+<div id="exos-${di}">
+${d.exos.map((ex,xi)=>`
+<div class="row" style="margin:6px 0">
+<input type="text" value="${ex}" data-di="${di}" data-xi="${xi}" data-role="exo" placeholder="Exercice (ex. Développé couché)">
+<button class="btn small danger" data-action="del-exo" data-di="${di}" data-xi="${xi}">🗑️</button>
+</div>`).join("")}
+</div>
+<button class="btn small" data-action="add-exo" data-di="${di}">+ Ajouter un exercice</button>
+</div>`).join("");
+
+holder.querySelectorAll('[data-role="day-title"]').forEach(inp=>{
+inp.addEventListener("input",()=>{const di=+inp.dataset.di; ensureCustom(); state.custom.days[di].jour=inp.value; saveCustom(state.custom);});
+});
+holder.querySelectorAll('[data-role="exo"]').forEach(inp=>{
+inp.addEventListener("input",()=>{const di=+inp.dataset.di, xi=+inp.dataset.xi; ensureCustom(); state.custom.days[di].exos[xi]=inp.value; saveCustom(state.custom);});
+});
+holder.querySelectorAll('[data-action="add-exo"]').forEach(btn=>{
+btn.addEventListener("click",()=>{const di=+btn.dataset.di; ensureCustom(); state.custom.days[di].exos.push(""); saveCustom(state.custom); renderCustomBuilder();});
+});
+holder.querySelectorAll('[data-action="del-exo"]').forEach(btn=>{
+btn.addEventListener("click",()=>{const di=+btn.dataset.di, xi=+btn.dataset.xi; ensureCustom(); state.custom.days[di].exos.splice(xi,1); if(!state.custom.days[di].exos.length) state.custom.days[di].exos.push(""); saveCustom(state.custom); renderCustomBuilder();});
+});
+}
+$("#btnBuild").addEventListener("click", ()=>{
+const n=Number($("#cDays").value||3); ensureCustom();
+const cur=state.custom.days||[]; const next=buildCustomSkeleton(n).days;
+for(let i=0;i<n;i++){ if(cur[i]) next[i]={jour:cur[i].jour||`Jour ${i+1} | Titre`, exos:(cur[i].exos?.length?cur[i].exos:[""])}; }
+saveCustom({days:next}); renderCustomBuilder();
+});
+$("#saveCustom").addEventListener("click", ()=>{
+if(!state.custom){ alert("Construis d’abord le programme."); return; }
+state.custom.days.forEach(d=>{ d.jour=d.jour.trim()||"Jour | Sans titre"; d.exos=d.exos.map(x=>x.trim()).filter(Boolean); if(!d.exos.length) d.exos=["(vide)"]; });
+saveCustom(state.custom); alert("Programme personnalisé enregistré ✅");
+});
+$("#useCustom").addEventListener("click", ()=>{
+if(!state.custom){ alert("Aucun programme personnalisé."); return; }
+saveActive({type:"custom"}); alert("Programme personnalisé activé ✅");
+refreshActivePlanNote(); refreshSessionSelect(); renderDayPills(); renderSessionInputs();
+});
+$("#clearCustom").addEventListener("click", ()=>{
+if(confirm("Supprimer le programme personnalisé ?")){
+localStorage.removeItem(K.custom); state.custom=null; renderCustomBuilder();
+refreshActivePlanNote(); refreshSessionSelect(); renderDayPills(); renderSessionInputs();
+}
+});
+document.querySelectorAll('.subtabs .tab').forEach(t=>{
+t.addEventListener('click', ()=>{
+document.querySelectorAll('.subtabs .tab').forEach(x=>x.classList.remove('active')); t.classList.add('active');
+const trg=t.dataset.sub; $("#predef").style.display=(trg==="predef")?"block":"none"; $("#custom").style.display=(trg==="custom")?"block":"none";
+if(trg==="custom") renderCustomBuilder();
+});
+});
+
+/* ===== Plan actif / sélection ===== */
+function getActivePlan(){
+loadAll();
+if(!state.active){
+if(state.profile) return {type:"predef", plan:PROGRAMS[state.profile.goal]?.[state.profile.days]||null, label:(state.profile.goal==="muscle"?"Prise de muscles":"Perte de poids")+" • "+state.profile.days+" j"};
+return {type:"none", plan:null, label:"—"};
+}
+if(state.active.type==="predef"){
+const g=state.active.goal ?? state.profile?.goal; const d=state.active.days ?? state.profile?.days;
+return {type:"predef", plan:PROGRAMS[g]?.[d]||null, label:(g==="muscle"?"Prise de muscles":"Perte de poids")+" • "+d+" j"};
+}
+if(state.active.type==="custom"){ return {type:"custom", plan:state.custom?.days||null, label:"Programme personnalisé"}; }
+return {type:"none", plan:null, label:"—"};
+}
+function refreshActivePlanNote(){ const ap=getActivePlan(); $("#activePlanNote").textContent= ap.plan?("Plan actif : "+ap.label+"."): "Plan actif : —"; }
+function refreshSessionSelect(){
+const ap=getActivePlan(); const sel=$("#selDay"); if(!ap.plan){ sel.innerHTML=""; return; }
+sel.innerHTML=ap.plan.map((d,i)=>`<option value="${i}">${d.jour}</option>`).join("");
+}
+function setTodayFixed(){ $("#sessionDateLabel").textContent=prettyTodayFR(); }
+
+/* ===== Pills du jour ===== */
+function renderDayPills(){
+const ap=getActivePlan(); const box=$("#dayPills"); const sel=$("#selDay");
+if(!ap.plan){ box.innerHTML=""; return; }
+if(sel.options.length===0){ sel.innerHTML = ap.plan.map((d,i)=>`<option value="${i}">${d.jour}</option>`).join(""); }
+const current=Number(sel.value||0);
+box.innerHTML = ap.plan.map((d,i)=>`<button type="button" class="pill-day ${i===current?'active':''}" data-i="${i}">${d.jour}</button>`).join("");
+box.querySelectorAll('.pill-day').forEach(btn=>{
+btn.addEventListener('click',()=>{ sel.value=String(btn.dataset.i); renderDayPills(); renderSessionInputs(); });
+});
+}
+
+/* ===== Helpers séries ===== */
+function computeTotals(detail){
+const filled=detail.filter(r=> (Number(r.reps)>0)||(Number(r.weight)>0));
+const sets=filled.length;
+const reps=filled.reduce((a,r)=>a+(Number(r.reps)||0),0);
+const avg=sets? (filled.reduce((a,r)=>a+(Number(r.weight)||0),0)/sets):0;
+return {sets,reps,weight:Number(avg.toFixed(1))};
+}
+
+/* ===== Rendu Séance — 4 séries par défaut, suppression au besoin ===== */
+function renderSessionInputs(){
+const ap=getActivePlan(), box=$("#sessionBox");
+if(!ap.plan){ box.classList.remove("muted"); box.innerHTML=`Active d’abord un plan dans l’onglet <b>Programme</b>.`; return; }
+const idx=Number($("#selDay").value||0); const d=ap.plan[idx];
+const dateVal=todayYMD();
+const existing=state.logs.find(l=>l.date===dateVal && l.dayIndex===idx && l.planType===ap.type);
+
+const content = d.exos.map((name,i)=>{
+const exLog=existing?.entries?.[i]||null;
+const detail=exLog?.detailSets?.length
+? exLog.detailSets
+: Array.from({length:4},()=>({reps:"",weight:""})); // 4 séries par défaut
+
+const seriesCells = detail.map((s,si)=>`
+<div class="cell" data-i="${i}" data-si="${si}">
+<button class="del-chip" title="Supprimer cette série" data-del="${i}|${si}">×</button>
+<h4>Série ${si+1}</h4>
+<div class="row2">
+<input type="number" min="0" step="1" class="reps" placeholder="reps" value="${s.reps??""}">
+<input type="number" min="0" step="0.5" class="kg" placeholder="kg" value="${s.weight??""}">
+</div>
+</div>`).join("");
+
+return `
+<div class="ex-card" data-i="${i}">
+<div class="row" style="justify-content:space-between;align-items:center">
+<div class="ex-title">${name}</div>
+<div class="row">
+<div class="stepper" data-i="${i}">
+<button data-act="minus" aria-label="Moins">–</button>
+<div class="val" id="count-${i}">${detail.length}</div>
+<button data-act="plus" aria-label="Plus">+</button>
+</div>
+</div>
+</div>
+<div class="series-grid" id="grid-${i}">${seriesCells}</div>
+</div>`;
+}).join("");
+
+box.classList.remove("muted");
+box.innerHTML = `
+<h3 style="margin-top:0">${d.jour}</h3>
+<p class="muted" style="margin:4px 0 8px">Par défaut 4 séries sont proposées. Utilise ± pour en ajouter/retirer, ou la croix pour supprimer une série précise.</p>
+${content}
+`;
+}
+
+/* ===== Interactions : stepper ± et suppression ciblée ===== */
+document.addEventListener("click",(e)=>{
+const t=e.target;
+// stepper
+if(t.closest(".stepper") && t.dataset.act){
+const i=Number(t.closest(".stepper").dataset.i);
+const grid=$("#grid-"+i); const countEl=$("#count-"+i);
+let n=grid.querySelectorAll(".cell").length;
+if(t.dataset.act==="plus"){ // ajoute une série vide à la fin
+const si=n; n++;
+grid.insertAdjacentHTML("beforeend",`
+<div class="cell" data-i="${i}" data-si="${si}">
+<button class="del-chip" title="Supprimer cette série" data-del="${i}|${si}">×</button>
+<h4>Série ${si+1}</h4>
+<div class="row2">
+<input type="number" min="0" step="1" class="reps" placeholder="reps">
+<input type="number" min="0" step="0.5" class="kg" placeholder="kg">
+</div>
+</div>`);
+}
+if(t.dataset.act==="minus" && n>1){ grid.lastElementChild.remove(); n--; }
+renumber(grid); countEl.textContent=n;
+}
+// supprimer une série précise (croix)
+if(t.dataset.del){
+const [i,si]=t.dataset.del.split("|").map(Number);
+const grid=$("#grid-"+i);
+const cell=grid.querySelector(`.cell[data-si="${si}"]`);
+if(cell){ cell.remove(); }
+renumber(grid);
+const countEl=$("#count-"+i);
+if(countEl){ countEl.textContent = grid.querySelectorAll(".cell").length; }
+}
+});
+function renumber(grid){
+Array.from(grid.querySelectorAll(".cell")).forEach((c,si)=>{
+c.dataset.si=si;
+const h=c.querySelector("h4"); if(h) h.textContent="Série "+(si+1);
+const del=c.querySelector("[data-del]");
+if(del){ const i=c.dataset.i||del.getAttribute("data-del").split("|")[0]; del.setAttribute("data-del", `${i}|${si}`); }
+});
+}
+
+/* ===== Enregistrer séance ===== */
+$("#btnSaveSession").addEventListener("click", ()=>{
+loadAll();
+const ap=getActivePlan(); if(!ap.plan){ alert("Aucun plan actif."); return; }
+const idx=Number($("#selDay").value||0); const d=ap.plan[idx]; const dateVal=todayYMD();
+
+const entries = d.exos.map((name,i)=>{
+const rows = Array.from(document.querySelectorAll(`#grid-${i} .cell`)).map(c=>({
+reps: Number(c.querySelector(".reps")?.value||0),
+weight: Number(c.querySelector(".kg")?.value||0)
+}));
+const filled=rows.filter(r=>r.reps>0||r.weight>0);
+const sets=filled.length;
+const reps=filled.reduce((a,r)=>a+(r.reps||0),0);
+const avg=sets? (filled.reduce((a,r)=>a+(r.weight||0),0)/sets):0;
+return { name, sets, reps, weight:Number(avg.toFixed(1)), detailSets: filled };
+});
+
+const old = state.logs.findIndex(l=>l.date===dateVal && l.dayIndex===idx && l.planType===ap.type);
+const rec = { date:dateVal, planType:ap.type, label:ap.label, dayIndex:idx, jour:d.jour, entries };
+if(old>=0) state.logs[old]=rec; else state.logs.push(rec);
+state.logs.sort((a,b)=> b.date.localeCompare(a.date) || a.dayIndex - b.dayIndex);
+saveLogs(); alert("Séance enregistrée ✅"); renderHistRecent();
+});
+
+/* ===== Historique ===== */
+function renderHistRecent(){
+loadAll();
+const cont=$("#histRecent");
+if(state.logs.length===0){ cont.innerHTML="Aucune séance enregistrée pour l’instant."; return; }
+const items=state.logs.slice(0,10).map(l=>`
+<li>
+<button class="btn small" data-load-date="${l.date}">${l.date} — ${l.jour}</button>
+<span class="muted"> (${l.label})</span>
+</li>`).join("");
+cont.innerHTML=`<ul class="clean">${items}</ul>`;
+cont.querySelectorAll('[data-load-date]').forEach(btn=>{
+btn.addEventListener('click',()=>{ const d=btn.getAttribute('data-load-date'); $("#histDate").value=d; loadHistoryByDate(d); });
+});
+}
+function loadHistoryByDate(dateYMD){
+loadAll();
+const log=state.logs.find(l=>l.date===dateYMD);
+const box=$("#histResult");
+if(!log){ box.classList.remove("muted"); box.innerHTML=`Aucune séance enregistrée le <b>${dateYMD}</b>.`; return; }
+const exos = log.entries.map((e,i)=>{
+const grid = (e.detailSets && e.detailSets.length)
+? e.detailSets.map((s,si)=>`
+<div class="cell">
+<h4>Série ${si+1}</h4>
+<div class="row2">
+<input type="number" value="${s.reps}" disabled>
+<input type="number" value="${s.weight}" disabled>
+</div>
+</div>`).join("")
+: `<div class="muted">Pas de détail enregistré.</div>`;
+return `
+<div class="ex-card">
+<div class="row" style="justify-content:space-between;align-items:center">
+<div class="ex-title">${e.name}</div>
+<div class="muted">Total: ${e.sets} séries • ${e.reps} reps • ~${e.weight} kg</div>
+</div>
+<div class="series-grid">${grid}</div>
+</div>`;
+}).join("");
+box.classList.remove("muted");
+box.innerHTML=`
+<h3 style="margin-top:0">${log.date} — ${log.jour}</h3>
+<p class="muted" style="margin:4px 0 8px"><b>Plan :</b> ${log.label}</p>
+${exos}
+`;
+}
+$("#btnHistLoad").addEventListener("click", ()=>{
+const d=$("#histDate").value || todayYMD();
+loadHistoryByDate(d);
+});
+
+/* ===== Compléments (30) ===== */
+const GOAL_LABELS = {muscle_gain:"Prise de muscle", fat_loss:"Perte de gras", wellbeing:"Bien-être", performance:"Performance"};
+const SUPPLEMENTS = [
+{key:"whey", title:"Protéine Whey", usage:"20–30 g post-séance / pour atteindre 1,6–2,2 g/kg/j.", adv:"Protéine rapide riche en leucine (MPS).", goals:["muscle_gain","fat_loss","performance","wellbeing"], effects:["Synthèse protéique ↑ (leucine)","Pratique pour compléter l’apport","Généralement digeste (isolat)"]},
+{key:"casein", title:"Caséine micellaire", usage:"25–35 g en collation longue/soir.", adv:"Libération lente, satiété, récupération nocturne.", goals:["muscle_gain","fat_loss","wellbeing"], effects:["Apport prolongé en AA","Aide la satiété en déficit","Complète la whey la nuit"]},
+{key:"bcaa", title:"BCAA", usage:"5–10 g avant/pendant si apport prot. faible.", adv:"Peut réduire la fatigue perçue.", goals:["performance","wellbeing"], effects:["Soutien à jeun/diète basse en prot.","Boisson intra motivante","Simplicité d’emploi"]},
+{key:"eaa", title:"EAA (AA essentiels)", usage:"10–15 g autour de la séance.", adv:"AA complets pour MPS.", goals:["muscle_gain","performance"], effects:["Alternative quand pas de shaker","Leucine incluse","Facile à fractionner"]},
+{key:"glutamine", title:"L-Glutamine", usage:"5–10 g/j (post-séance/soir).", adv:"Confort intestinal / récupération (variable).", goals:["wellbeing","performance"], effects:["Peut aider l’intestin","Récupération perçue","Se mélange facilement"]},
+{key:"creatine", title:"Créatine monohydrate", usage:"3–5 g/j, tous les jours.", adv:"Force/puissance ↑ ; reps en plus.", goals:["muscle_gain","performance","wellbeing"], effects:["Efforts courts/intenses ↑","Masse maigre ↑ avec entraînement","Sûre et très documentée"]},
+{key:"beta_alanine", title:"Bêta-alanine", usage:"3–6 g/j (2–4 sem. pour effet).", adv:"Endurance musculaire (1–4 min).", goals:["performance"], effects:["Carnosine ↑ → tamponnage","Aide circuits/WODs","Picotements bénins possibles"]},
+{key:"citrulline", title:"Citrulline malate", usage:"6–8 g, 30–60 min avant.", adv:"NO ↑, congestion.", goals:["performance"], effects:["Sensation de ‘pump’","Fatigue perçue ↓","Sans stimulant"]},
+{key:"beetroot", title:"Betterave (nitrates)", usage:"400–600 mg nitrates 2–3 h avant.", adv:"Efficacité énergétique ↑ (endurance/modéré).", goals:["performance"], effects:["Économie d’oxygène","Intéressant endurance/MetCon","Timing à anticiper"]},
+{key:"taurine", title:"Taurine", usage:"1–2 g/j ou pré-séance.", adv:"Soutien performance/récup.", goals:["performance","wellbeing"], effects:["Contractilité musculaire","Équilibre avec caféine","Peu coûteuse"]},
+{key:"hmb", title:"HMB", usage:"3 g/j en 2–3 prises.", adv:"Catabolisme ↓ (variable).", goals:["muscle_gain","performance"], effects:["Utile en reprise/diète serrée","Effets individuels variables","Format gélules pratique"]},
+{key:"betaine", title:"Bétaïne (TMG)", usage:"2–2,5 g/j avec repas.", adv:"Puissance/volume potentiels.", goals:["performance","muscle_gain"], effects:["Puissance sur explosifs","Intérêt séances lourdes","Bonne tolérance"]},
+{key:"caffeine", title:"Caféine", usage:"2–3 mg/kg 30–45 min avant.", adv:"Vigilance ↑, RPE ↓.", goals:["performance","fat_loss"], effects:["Attention/motivation ↑","Effort perçu ↓","Efficace et accessible"]},
+{key:"carbs", title:"Glucides en poudre", usage:"20–40 g avant/pendant intensif.", adv:"Énergie rapide.", goals:["performance","muscle_gain"], effects:["Soutient le volume total","Digestion facile (selon type)","Utile en prise de masse"]},
+{key:"electrolytes", title:"Électrolytes", usage:"Pendant/après selon sudation.", adv:"Hydratation/crampes ↓.", goals:["performance","wellbeing"], effects:["Compense pertes (Na/K/Mg)","Chaleur → stabilité perf","Facile en pastilles/poudre"]},
+{key:"green_tea", title:"Extrait de thé vert (EGCG)", usage:"300–400 mg EGCG/j.", adv:"Soutien lipolyse; antiox.", goals:["fat_loss","wellbeing"], effects:["Aide légère à l’oxydation","Antioxydants utiles","Attention estomac/dose"]},
+{key:"fiber", title:"Fibres (psyllium/inuline)", usage:"5–10 g/j, augmenter progressivement.", adv:"Satiété, transit.", goals:["fat_loss","wellbeing"], effects:["Appétit mieux contrôlé","Transit régulier","Qualité des repas ↑"]},
+{key:"cla", title:"CLA", usage:"3–6 g/j avec repas.", adv:"Effets modestes compo corporelle.", goals:["fat_loss","wellbeing"], effects:["Soutien recomposition (modeste)","Se combine facilement","À prendre avec repas"]},
+{key:"berberine", title:"Berbérine", usage:"500 mg 2–3×/j avec repas.", adv:"Sensibilité insuline/glycémie.", goals:["fat_loss","wellbeing"], effects:["Contrôle glycémique post-repas","Peut réduire fringales","Vérifier interactions médicales"]},
+{key:"omega3", title:"Oméga-3 (EPA/DHA)", usage:"1–2 g/j EPA+DHA avec repas.", adv:"Cardio, inflammation ↓, récup.", goals:["wellbeing","performance","fat_loss"], effects:["Soutien cardio-métabolique","Raideur perçue ↓","Utile si peu de poissons gras"]},
+{key:"vitamin_d3", title:"Vitamine D3", usage:"1000–2000 UI/j (adapter bilan).", adv:"Immunité/muscle si carence.", goals:["wellbeing","performance"], effects:["Statut vitaminique ↑ (hiver)","Peut aider force si carencé","Gouttes/capsules pratiques"]},
+{key:"vit_k2", title:"Vitamine K2 (MK-7)", usage:"90–180 µg/j avec repas.", adv:"Synergie osseuse (D3/calcium).", goals:["wellbeing"], effects:["Minéralisation osseuse","Travaille avec D3","Doses faibles mais régulières"]},
+{key:"calcium", title:"Calcium", usage:"≈1000 mg/j via alimentation/suppl.", adv:"Os/dents.", goals:["wellbeing"], effects:["Contraction musculaire","Indispensable si apports bas","À répartir sur la journée"]},
+{key:"magnesium", title:"Magnésium", usage:"200–400 mg/j le soir.", adv:"Neuromusculaire, stress/sommeil.", goals:["wellbeing","performance"], effects:["Crampes/nervosité ↓","Sommeil parfois meilleur","Citrate/bisglycinate = tolérance"]},
+{key:"zinc", title:"Zinc", usage:"10–15 mg/j (cycles 4–8 sem.).", adv:"Immunité/hormonal si carence.", goals:["wellbeing"], effects:["Soutien immunitaire","Éviter surdosage (nausées)","Équilibre avec cuivre"]},
+{key:"multivit", title:"Multivitamines", usage:"1/j avec repas.", adv:"Filet micronutriments.", goals:["wellbeing","performance"], effects:["Couvre petites carences","Pratique au quotidien","Éviter mégadoses inutiles"]},
+{key:"probiotics", title:"Probiotiques", usage:"Selon produit, cures 4–8 sem.", adv:"Confort digestif & immunitaire.", goals:["wellbeing"], effects:["Ballonnements ↓ (selon souches)","Soutien immunitaire","Choisir souches documentées"]},
+{key:"collagen", title:"Collagène peptides", usage:"10–15 g/j (+ vit. C).", adv:"Tendons/articulations/peau.", goals:["wellbeing","performance"], effects:["Aide douleurs tendineuses","Peau/élasticité","À prendre avant exos tendineux"]},
+{key:"coq10", title:"CoQ10", usage:"100–200 mg/j avec repas gras.", adv:"Énergie cellulaire.", goals:["wellbeing","performance"], effects:["Fatigue ↓ chez certains","Intéressant si statines (voir médecin)","Bonne tolérance"]},
+{key:"nac", title:"N-acétyl-cystéine (NAC)", usage:"600 mg 1–2×/j.", adv:"Précurseur glutathion; respiratoire.", goals:["wellbeing"], effects:["Soutien antioxydant indirect","Aide en période hivernale","À espacer de certains médicaments"]}
+];
+function renderSupps(){
+const grid=$("#suppGrid");
+const selected=$("#filterGoal").value;
+const list = SUPPLEMENTS.filter(s=> selected==="all" ? true : s.goals.includes(selected));
+if(list.length===0){ grid.innerHTML=`<div class="card muted">Aucun résultat pour ce filtre.</div>`; return; }
+grid.innerHTML = list.map(s=>{
+const badges = s.goals.map(g=>{
+const on=(selected!=="all" && g===selected)?"badge sel":"badge";
+return `<span class="${on}">${GOAL_LABELS[g]||g}</span>`;
+}).join("");
+return `
+<div class="card">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+<h3 style="margin:0;font-size:16px">${s.title}</h3>
+<button class="btn small" data-more="${s.key}">Plus de détails</button>
+</div>
+<div style="margin:.3rem 0">${badges}</div>
+<p><b>Usage :</b> ${s.usage}</p>
+<p class="muted"><b>Avantages :</b> ${s.adv}</p>
+</div>`;
+}).join("");
+
+document.querySelectorAll('[data-more]').forEach(btn=>{
+btn.addEventListener('click', ()=>{
+const key=btn.getAttribute('data-more');
+const s=SUPPLEMENTS.find(x=>x.key===key); if(!s) return;
+$("#mTitle").textContent=s.title;
+$("#mUsage").textContent=s.usage;
+const sel=$("#filterGoal").value;
+$("#mBadges").innerHTML=(s.goals||[]).map(g=>{
+const on=(sel!=="all" && g===sel)?"pill sel":"pill";
+return `<span class="${on}">${GOAL_LABELS[g]||g}</span>`;
+}).join("");
+$("#mBullets").innerHTML=(s.effects||[]).map(it=>`<li>${it}</li>`).join("");
+$("#suppModal").showModal();
+});
+});
+}
+$("#filterGoal").addEventListener("change", renderSupps);
+$("#mClose").addEventListener("click", ()=>$("#suppModal").close());
+$("#mOk").addEventListener("click", ()=>$("#suppModal").close());
+
+/* ===== Chrono (simple) ===== */
+let chronoRunning=false, chronoStart=0, chronoElapsed=0, chronoTick=null;
+function fmt(ms){
+const sec=Math.floor(ms/1000);
+const m=String(Math.floor(sec/60)).padStart(2,"0");
+const s=String(sec%60).padStart(2,"0");
+return `${m}:${s}`;
+}
+function updateChronoDate(){ $("#chronoDate").textContent = prettyTodayFR(); }
+function updateChronoUI(){
+$("#chronoTime").textContent = fmt(chronoElapsed + (chronoRunning ? Date.now()-chronoStart : 0));
+$("#chronoToggle").textContent = chronoRunning ? "Pause" : (chronoElapsed? "Reprendre" : "Start");
+}
+function startChrono(){
+if(chronoRunning) return;
+chronoRunning=true; chronoStart=Date.now();
+chronoTick=setInterval(updateChronoUI,250); updateChronoUI();
+}
+function pauseChrono(){
+if(!chronoRunning) return;
+chronoElapsed += Date.now()-chronoStart;
+chronoRunning=false; clearInterval(chronoTick); updateChronoUI();
+}
+function resetChrono(){
+chronoRunning=false; chronoElapsed=0; clearInterval(chronoTick); updateChronoUI();
+}
+$("#chronoToggle").addEventListener("click", ()=>{ chronoRunning ? pauseChrono() : startChrono(); });
+$("#chronoReset").addEventListener("click", resetChrono);
+
+/* ===== Statistiques : poids + mini-chart canvas ===== */
+function renderStats(){
+$("#weightToday").textContent = prettyTodayFR();
+drawWeightChart(currentRangeDays);
+}
+$("#btnSaveWeight").addEventListener("click", ()=>{
+loadAll();
+const v=Number($("#weightValue").value);
+if(!v || v<20){ alert("Entre un poids valide."); return; }
+const d=todayYMD();
+const idx=state.weights.findIndex(x=>x.date===d);
+if(idx>=0) state.weights[idx].value=v; else state.weights.push({date:d,value:v});
+state.weights.sort((a,b)=>a.date.localeCompare(b.date));
+saveWeights(); $("#weightValue").value=""; drawWeightChart(currentRangeDays);
+});
+let currentRangeDays=30;
+document.querySelectorAll("#rangeSeg button").forEach(b=>{
+b.addEventListener("click", ()=>{
+document.querySelectorAll("#rangeSeg button").forEach(x=>x.classList.remove("active"));
+b.classList.add("active");
+currentRangeDays=Number(b.dataset.range||30);
+drawWeightChart(currentRangeDays);
+});
+});
+function drawWeightChart(days){
+const c=$("#weightCanvas"); const ctx=c.getContext("2d");
+const DPR = window.devicePixelRatio||1; const W=c.clientWidth, H=c.clientHeight;
+c.width=W*DPR; c.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0);
+ctx.clearRect(0,0,W,H);
+
+const all=[...(state.weights||[])];
+if(all.length===0){ $("#chartEmpty").style.display="block"; return; }
+$("#chartEmpty").style.display="none";
+
+const end = new Date(); end.setHours(0,0,0,0);
+const start = new Date(end); start.setDate(end.getDate()-days+1);
+const data = all.filter(p=> new Date(p.date)>=start && new Date(p.date)<=end);
+if(data.length===0){ ctx.fillStyle="#a7b0c2"; ctx.fillText("Pas de données sur la période", 10, 20); return; }
+
+const min = Math.min(...data.map(d=>d.value));
+const max = Math.max(...data.map(d=>d.value));
+const yMin = Math.floor(min-0.5), yMax = Math.ceil(max+0.5);
+
+// axes
+ctx.strokeStyle="#24304a"; ctx.lineWidth=1;
+ctx.beginPath(); ctx.moveTo(40,H-30); ctx.lineTo(W-10,H-30); ctx.stroke();
+ctx.beginPath(); ctx.moveTo(40,10); ctx.lineTo(40,H-30); ctx.stroke();
+
+// labels Y
+ctx.fillStyle="#a7b0c2"; ctx.font="12px system-ui";
+const steps=4;
+for(let i=0;i<=steps;i++){
+const y = H-30 - (i/steps)*(H-40);
+const val = (yMin + (i/steps)*(yMax-yMin)).toFixed(1);
+ctx.fillText(val, 6, y+4);
+ctx.strokeStyle="#1b2232"; ctx.beginPath(); ctx.moveTo(40,y); ctx.lineTo(W-10,y); ctx.stroke();
+}
+
+// map x/y
+const xScale = (dateStr)=>{
+const t = new Date(dateStr).getTime();
+const t0=start.getTime(), t1=end.getTime();
+const p=(t-t0)/(t1-t0||1);
+return 40 + p*(W-50);
+};
+const yScale = (v)=>(H-30) - ((v-yMin)/(yMax-yMin||1))*(H-40);
+
+// line
+ctx.lineWidth=2; ctx.strokeStyle="#77e1c6";
+ctx.beginPath();
+data.forEach((d,i)=>{
+const x=xScale(d.date), y=yScale(d.value);
+if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+});
+ctx.stroke();
+
+// points
+ctx.fillStyle="#6aa8ff";
+data.forEach(d=>{
+const x=xScale(d.date), y=yScale(d.value);
+ctx.beginPath(); ctx.arc(x,y,3,0,Math.PI*2); ctx.fill();
+});
+
+// latest label
+const last=data[data.length-1];
+ctx.fillStyle="#e9edf3";
+ctx.fillText(`${last.value} kg`, xScale(last.date)+6, yScale(last.value)-6);
+}
+
+/* ===== Init ===== */
+loadAll();
+renderProgramFromProfile();
+refreshActivePlanNote();
+refreshSessionSelect();
+renderSupps();
+setTodayFixed();
+renderDayPills();
+renderSessionInputs();
+updateChronoDate();
+setView("onboarding");
+</script>
+</body>
+</html>
